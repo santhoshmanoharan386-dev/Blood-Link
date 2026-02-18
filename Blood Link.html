@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BloodLink - Find & Register Donors</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #DC2626;
+            --primary-dark: #991B1B;
+            --primary-light: #FEE2E2;
+            --bg-main: #0A0A0A;
+            --bg-card: #1A1A1A;
+            --bg-input: #252525;
+            --text-primary: #F5F5F5;
+            --text-secondary: #A3A3A3;
+            --accent: #F59E0B;
+            --success: #10B981;
+            --shadow: rgba(220, 38, 38, 0.2);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-decoration {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .blood-drop {
+            position: absolute;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .blood-drop:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .blood-drop:nth-child(2) {
+            width: 400px;
+            height: 400px;
+            bottom: -150px;
+            right: -150px;
+            animation-delay: 7s;
+        }
+
+        .blood-drop:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            top: 40%;
+            left: 80%;
+            animation-delay: 14s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Header */
+        .header {
+            position: relative;
+            z-index: 10;
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(220, 38, 38, 0.2);
+            background: linear-gradient(180deg, rgba(26, 26, 26, 0.9) 0%, transparent 100%);
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Chat Container */
+        .chat-container {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            max-height: 60vh;
+        }
+
+        .message {
+            display: flex;
+            gap: 1rem;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            align-self: flex-start;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .avatar.bot {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .avatar.user {
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .message-content {
+            max-width: 70%;
+            background: var(--bg-card);
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            line-height: 1.6;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .quick-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--primary);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .quick-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .quick-btn.secondary {
+            border-color: var(--accent);
+        }
+
+        .quick-btn.secondary:hover {
+            background: var(--accent);
+        }
+
+        .donor-card {
+            background: var(--bg-input);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .donor-card:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .donor-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .blood-type {
+            background: var(--primary);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .donor-info {
+            flex: 1;
+        }
+
+        .donor-name {
+            font-weight: 700;
+            font-size: 1.125rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .donor-details {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .donor-meta {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .distance-badge {
+            background: var(--accent);
+            color: var(--bg-main);
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* Registration Form */
+        .registration-form {
+            background: var(--bg-input);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--shadow);
+        }
+
+        .blood-type-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .blood-type-option {
+            background: var(--bg-card);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .blood-type-option:hover {
+            border-color: var(--primary);
+        }
+
+        .blood-type-option.selected {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--shadow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-input);
+        }
+
+        /* Input Area */
+        .input-area {
+            position: relative;
+            z-index: 10;
+            background: var(--bg-card);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 20px;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .input-area:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border: none;
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--shadow);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: flex;
+            gap: 4px;
+            padding: 0.5rem 0;
+        }
+
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            animation: loadingBounce 1.4s infinite ease-in-out;
+        }
+
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes loadingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .success-message {
+            background: var(--success);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .error-message {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .logo { font-size: 2rem; }
+            .message-content { max-width: 85%; }
+            .blood-type-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Initial 200 donors from Tamil Nadu database
+        const initialDonors = [
+            {id: 1, name: 'Sathya Kumar1', bloodType: 'A-', phone: '900000001', email: 'donor1@gmail.com', city: 'Thanjavur', age: 31, aadharNumber: '400000000001', lastDonation: '2025-07-05'},
+            {id: 2, name: 'Naveen Kumar2', bloodType: 'O-', phone: '900000002', email: 'donor2@gmail.com', city: 'Erode', age: 29, aadharNumber: '400000000002', lastDonation: '2025-10-21'},
+            {id: 3, name: 'Vimal Kumar3', bloodType: 'B-', phone: '900000003', email: 'donor3@gmail.com', city: 'Salem', age: 25, aadharNumber: '400000000003', lastDonation: '2025-11-04'},
+            {id: 4, name: 'Surya Kumar4', bloodType: 'O-', phone: '900000004', email: 'donor4@gmail.com', city: 'Dindigul', age: 40, aadharNumber: '400000000004', lastDonation: '2025-04-05'},
+            {id: 5, name: 'Prakash Kumar5', bloodType: 'A+', phone: '900000005', email: 'donor5@gmail.com', city: 'Namakkal', age: 36, aadharNumber: '400000000005', lastDonation: '2024-12-27'},
+            {id: 6, name: 'Rajesh Kumar6', bloodType: 'B-', phone: '900000006', email: 'donor6@gmail.com', city: 'Krishnagiri', age: 20, aadharNumber: '400000000006', lastDonation: '2025-06-05'},
+            {id: 7, name: 'Kavin Kumar7', bloodType: 'O+', phone: '900000007', email: 'donor7@gmail.com', city: 'Krishnagiri', age: 45, aadharNumber: '400000000007', lastDonation: '2025-06-19'},
+            {id: 8, name: 'Vignesh Kumar8', bloodType: 'AB-', phone: '900000008', email: 'donor8@gmail.com', city: 'Madurai', age: 20, aadharNumber: '400000000008', lastDonation: '2025-02-11'},
+            {id: 9, name: 'Dinesh Kumar9', bloodType: 'B-', phone: '900000009', email: 'donor9@gmail.com', city: 'Villupuram', age: 29, aadharNumber: '400000000009', lastDonation: '2025-03-09'},
+            {id: 10, name: 'Praveen Kumar10', bloodType: 'AB+', phone: '900000010', email: 'donor10@gmail.com', city: 'Nagapattinam', age: 25, aadharNumber: '400000000010', lastDonation: '2025-07-11'},
+            {id: 11, name: 'Kishore Kumar11', bloodType: 'B+', phone: '900000011', email: 'donor11@gmail.com', city: 'Madurai', age: 24, aadharNumber: '400000000011', lastDonation: '2025-09-07'},
+            {id: 12, name: 'Kishore Kumar12', bloodType: 'B+', phone: '900000012', email: 'donor12@gmail.com', city: 'Krishnagiri', age: 21, aadharNumber: '400000000012', lastDonation: '2024-12-16'},
+            {id: 13, name: 'Kavin Kumar13', bloodType: 'A-', phone: '900000013', email: 'donor13@gmail.com', city: 'Erode', age: 36, aadharNumber: '400000000013', lastDonation: '2025-11-28'},
+            {id: 14, name: 'Santhosh Kumar14', bloodType: 'AB+', phone: '900000014', email: 'donor14@gmail.com', city: 'Salem', age: 35, aadharNumber: '400000000014', lastDonation: '2025-06-29'},
+            {id: 15, name: 'Vijay Kumar15', bloodType: 'O+', phone: '900000015', email: 'donor15@gmail.com', city: 'Coimbatore', age: 42, aadharNumber: '400000000015', lastDonation: '2025-06-05'},
+            {id: 16, name: 'Muthu Kumar16', bloodType: 'B+', phone: '900000016', email: 'donor16@gmail.com', city: 'Salem', age: 31, aadharNumber: '400000000016', lastDonation: '2024-12-29'},
+            {id: 17, name: 'Senthil Kumar17', bloodType: 'B-', phone: '900000017', email: 'donor17@gmail.com', city: 'Cuddalore', age: 27, aadharNumber: '400000000017', lastDonation: '2025-08-01'},
+            {id: 18, name: 'Vasanth Kumar18', bloodType: 'O-', phone: '900000018', email: 'donor18@gmail.com', city: 'Tirunelveli', age: 32, aadharNumber: '400000000018', lastDonation: '2025-08-07'},
+            {id: 19, name: 'Lokesh Kumar19', bloodType: 'O+', phone: '900000019', email: 'donor19@gmail.com', city: 'Cuddalore', age: 40, aadharNumber: '400000000019', lastDonation: '2025-02-19'},
+            {id: 20, name: 'Kavin Kumar20', bloodType: 'O-', phone: '900000020', email: 'donor20@gmail.com', city: 'Madurai', age: 43, aadharNumber: '400000000020', lastDonation: '2025-07-16'},
+            {id: 21, name: 'Madhan Kumar21', bloodType: 'AB+', phone: '900000021', email: 'donor21@gmail.com', city: 'Vellore', age: 40, aadharNumber: '400000000021', lastDonation: '2025-06-07'},
+            {id: 22, name: 'Kavin Kumar22', bloodType: 'O-', phone: '900000022', email: 'donor22@gmail.com', city: 'Karur', age: 19, aadharNumber: '400000000022', lastDonation: '2025-01-16'},
+            {id: 23, name: 'Prakash Kumar23', bloodType: 'A-', phone: '900000023', email: 'donor23@gmail.com', city: 'Dindigul', age: 22, aadharNumber: '400000000023', lastDonation: '2025-04-27'},
+            {id: 24, name: 'Saravanan Kumar24', bloodType: 'O+', phone: '900000024', email: 'donor24@gmail.com', city: 'Tirunelveli', age: 40, aadharNumber: '400000000024', lastDonation: '2025-10-04'},
+            {id: 25, name: 'Sathya Kumar25', bloodType: 'O-', phone: '900000025', email: 'donor25@gmail.com', city: 'Kanchipuram', age: 22, aadharNumber: '400000000025', lastDonation: '2025-08-23'},
+            {id: 26, name: 'Surya Kumar26', bloodType: 'AB-', phone: '900000026', email: 'donor26@gmail.com', city: 'Krishnagiri', age: 20, aadharNumber: '400000000026', lastDonation: '2025-07-06'},
+            {id: 27, name: 'Aravind Kumar27', bloodType: 'O+', phone: '900000027', email: 'donor27@gmail.com', city: 'Kanchipuram', age: 20, aadharNumber: '400000000027', lastDonation: '2025-02-17'},
+            {id: 28, name: 'Rajesh Kumar28', bloodType: 'AB-', phone: '900000028', email: 'donor28@gmail.com', city: 'Tiruchirappalli', age: 38, aadharNumber: '400000000028', lastDonation: '2025-04-28'},
+            {id: 29, name: 'Kavin Kumar29', bloodType: 'O-', phone: '900000029', email: 'donor29@gmail.com', city: 'Cuddalore', age: 21, aadharNumber: '400000000029', lastDonation: '2025-08-19'},
+            {id: 30, name: 'Surya Kumar30', bloodType: 'A+', phone: '900000030', email: 'donor30@gmail.com', city: 'Dindigul', age: 20, aadharNumber: '400000000030', lastDonation: '2025-04-08'},
+            {id: 31, name: 'Surya Kumar31', bloodType: 'AB-', phone: '900000031', email: 'donor31@gmail.com', city: 'Chennai', age: 29, aadharNumber: '400000000031', lastDonation: '2024-12-12'},
+            {id: 32, name: 'Ajith Kumar32', bloodType: 'O-', phone: '900000032', email: 'donor32@gmail.com', city: 'Madurai', age: 19, aadharNumber: '400000000032', lastDonation: '2025-03-01'},
+            {id: 33, name: 'Bala Kumar33', bloodType: 'AB+', phone: '900000033', email: 'donor33@gmail.com', city: 'Tirunelveli', age: 24, aadharNumber: '400000000033', lastDonation: '2025-04-04'},
+            {id: 34, name: 'Dinesh Kumar34', bloodType: 'O+', phone: '900000034', email: 'donor34@gmail.com', city: 'Villupuram', age: 18, aadharNumber: '400000000034', lastDonation: '2025-08-20'},
+            {id: 35, name: 'Naveen Kumar35', bloodType: 'O-', phone: '900000035', email: 'donor35@gmail.com', city: 'Madurai', age: 30, aadharNumber: '400000000035', lastDonation: '2025-07-19'},
+            {id: 36, name: 'Kishore Kumar36', bloodType: 'AB+', phone: '900000036', email: 'donor36@gmail.com', city: 'Thoothukudi', age: 36, aadharNumber: '400000000036', lastDonation: '2025-07-05'},
+            {id: 37, name: 'Arun Kumar37', bloodType: 'AB+', phone: '900000037', email: 'donor37@gmail.com', city: 'Nagapattinam', age: 41, aadharNumber: '400000000037', lastDonation: '2025-01-09'},
+            {id: 38, name: 'Arun Kumar38', bloodType: 'AB+', phone: '900000038', email: 'donor38@gmail.com', city: 'Kanchipuram', age: 19, aadharNumber: '400000000038', lastDonation: '2025-05-31'},
+            {id: 39, name: 'Dinesh Kumar39', bloodType: 'A-', phone: '900000039', email: 'donor39@gmail.com', city: 'Dindigul', age: 44, aadharNumber: '400000000039', lastDonation: '2025-05-02'},
+            {id: 40, name: 'Deepak Kumar40', bloodType: 'O-', phone: '900000040', email: 'donor40@gmail.com', city: 'Nagapattinam', age: 25, aadharNumber: '400000000040', lastDonation: '2025-04-20'},
+            {id: 41, name: 'Deepak Kumar41', bloodType: 'B+', phone: '900000041', email: 'donor41@gmail.com', city: 'Thoothukudi', age: 22, aadharNumber: '400000000041', lastDonation: '2025-09-01'},
+            {id: 42, name: 'Surya Kumar42', bloodType: 'O-', phone: '900000042', email: 'donor42@gmail.com', city: 'Vellore', age: 44, aadharNumber: '400000000042', lastDonation: '2025-05-10'},
+            {id: 43, name: 'Vijay Kumar43', bloodType: 'B+', phone: '900000043', email: 'donor43@gmail.com', city: 'Villupuram', age: 37, aadharNumber: '400000000043', lastDonation: '2024-12-18'},
+            {id: 44, name: 'Arun Kumar44', bloodType: 'O-', phone: '900000044', email: 'donor44@gmail.com', city: 'Thanjavur', age: 26, aadharNumber: '400000000044', lastDonation: '2025-11-23'},
+            {id: 45, name: 'Rajesh Kumar45', bloodType: 'B-', phone: '900000045', email: 'donor45@gmail.com', city: 'Madurai', age: 32, aadharNumber: '400000000045', lastDonation: '2025-09-30'},
+            {id: 46, name: 'Lokesh Kumar46', bloodType: 'B-', phone: '900000046', email: 'donor46@gmail.com', city: 'Dharmapuri', age: 42, aadharNumber: '400000000046', lastDonation: '2024-12-06'},
+            {id: 47, name: 'Ragul Kumar47', bloodType: 'B-', phone: '900000047', email: 'donor47@gmail.com', city: 'Karur', age: 25, aadharNumber: '400000000047', lastDonation: '2024-12-17'},
+            {id: 48, name: 'Ragul Kumar48', bloodType: 'AB+', phone: '900000048', email: 'donor48@gmail.com', city: 'Chennai', age: 41, aadharNumber: '400000000048', lastDonation: '2025-03-12'},
+            {id: 49, name: 'Deepak Kumar49', bloodType: 'O+', phone: '900000049', email: 'donor49@gmail.com', city: 'Cuddalore', age: 35, aadharNumber: '400000000049', lastDonation: '2025-07-30'},
+            {id: 50, name: 'Naveen Kumar50', bloodType: 'O-', phone: '900000050', email: 'donor50@gmail.com', city: 'Thanjavur', age: 40, aadharNumber: '400000000050', lastDonation: '2025-08-09'},
+            {id: 51, name: 'Lokesh Kumar51', bloodType: 'A+', phone: '900000051', email: 'donor51@gmail.com', city: 'Krishnagiri', age: 37, aadharNumber: '400000000051', lastDonation: '2025-07-04'},
+            {id: 52, name: 'Prakash Kumar52', bloodType: 'B+', phone: '900000052', email: 'donor52@gmail.com', city: 'Kanchipuram', age: 33, aadharNumber: '400000000052', lastDonation: '2024-12-17'},
+            {id: 53, name: 'Senthil Kumar53', bloodType: 'B-', phone: '900000053', email: 'donor53@gmail.com', city: 'Vellore', age: 42, aadharNumber: '400000000053', lastDonation: '2025-03-02'},
+            {id: 54, name: 'Vasanth Kumar54', bloodType: 'A-', phone: '900000054', email: 'donor54@gmail.com', city: 'Cuddalore', age: 24, aadharNumber: '400000000054', lastDonation: '2025-07-28'},
+            {id: 55, name: 'Vinoth Kumar55', bloodType: 'O+', phone: '900000055', email: 'donor55@gmail.com', city: 'Dindigul', age: 38, aadharNumber: '400000000055', lastDonation: '2025-04-01'},
+            {id: 56, name: 'Karthik Kumar56', bloodType: 'A-', phone: '900000056', email: 'donor56@gmail.com', city: 'Kanchipuram', age: 22, aadharNumber: '400000000056', lastDonation: '2025-11-07'},
+            {id: 57, name: 'Karthi Kumar57', bloodType: 'AB+', phone: '900000057', email: 'donor57@gmail.com', city: 'Nagapattinam', age: 42, aadharNumber: '400000000057', lastDonation: '2025-10-11'},
+            {id: 58, name: 'Arun Kumar58', bloodType: 'AB+', phone: '900000058', email: 'donor58@gmail.com', city: 'Nagapattinam', age: 27, aadharNumber: '400000000058', lastDonation: '2025-08-14'},
+            {id: 59, name: 'Vimal Kumar59', bloodType: 'O+', phone: '900000059', email: 'donor59@gmail.com', city: 'Nagapattinam', age: 41, aadharNumber: '400000000059', lastDonation: '2025-07-05'},
+            {id: 60, name: 'Siva Kumar60', bloodType: 'B+', phone: '900000060', email: 'donor60@gmail.com', city: 'Tirunelveli', age: 44, aadharNumber: '400000000060', lastDonation: '2025-10-28'},
+            {id: 61, name: 'Vimal Kumar61', bloodType: 'O+', phone: '900000061', email: 'donor61@gmail.com', city: 'Tiruchirappalli', age: 37, aadharNumber: '400000000061', lastDonation: '2025-03-05'},
+            {id: 62, name: 'Vijay Kumar62', bloodType: 'AB+', phone: '900000062', email: 'donor62@gmail.com', city: 'Dindigul', age: 39, aadharNumber: '400000000062', lastDonation: '2025-11-12'},
+            {id: 63, name: 'Yuvaraj Kumar63', bloodType: 'O+', phone: '900000063', email: 'donor63@gmail.com', city: 'Coimbatore', age: 19, aadharNumber: '400000000063', lastDonation: '2025-09-21'},
+            {id: 64, name: 'Siva Kumar64', bloodType: 'AB+', phone: '900000064', email: 'donor64@gmail.com', city: 'Villupuram', age: 41, aadharNumber: '400000000064', lastDonation: '2025-04-26'},
+            {id: 65, name: 'Ramesh Kumar65', bloodType: 'AB+', phone: '900000065', email: 'donor65@gmail.com', city: 'Villupuram', age: 25, aadharNumber: '400000000065', lastDonation: '2025-04-14'},
+            {id: 66, name: 'Lokesh Kumar66', bloodType: 'A+', phone: '900000066', email: 'donor66@gmail.com', city: 'Tirunelveli', age: 34, aadharNumber: '400000000066', lastDonation: '2025-09-08'},
+            {id: 67, name: 'Dinesh Kumar67', bloodType: 'AB+', phone: '900000067', email: 'donor67@gmail.com', city: 'Dharmapuri', age: 45, aadharNumber: '400000000067', lastDonation: '2025-06-02'},
+            {id: 68, name: 'Kavin Kumar68', bloodType: 'B+', phone: '900000068', email: 'donor68@gmail.com', city: 'Karur', age: 34, aadharNumber: '400000000068', lastDonation: '2025-02-04'},
+            {id: 69, name: 'Siva Kumar69', bloodType: 'AB+', phone: '900000069', email: 'donor69@gmail.com', city: 'Salem', age: 43, aadharNumber: '400000000069', lastDonation: '2025-03-27'},
+            {id: 70, name: 'Vignesh Kumar70', bloodType: 'O-', phone: '900000070', email: 'donor70@gmail.com', city: 'Tirunelveli', age: 22, aadharNumber: '400000000070', lastDonation: '2025-03-26'},
+            {id: 71, name: 'Ajith Kumar71', bloodType: 'AB-', phone: '900000071', email: 'donor71@gmail.com', city: 'Chennai', age: 35, aadharNumber: '400000000071', lastDonation: '2024-12-27'},
+            {id: 72, name: 'Gokul Kumar72', bloodType: 'A+', phone: '900000072', email: 'donor72@gmail.com', city: 'Dindigul', age: 28, aadharNumber: '400000000072', lastDonation: '2025-06-28'},
+            {id: 73, name: 'Vimal Kumar73', bloodType: 'O+', phone: '900000073', email: 'donor73@gmail.com', city: 'Tirunelveli', age: 32, aadharNumber: '400000000073', lastDonation: '2025-01-16'},
+            {id: 74, name: 'Suresh Kumar74', bloodType: 'A+', phone: '900000074', email: 'donor74@gmail.com', city: 'Karur', age: 37, aadharNumber: '400000000074', lastDonation: '2025-06-06'},
+            {id: 75, name: 'Lokesh Kumar75', bloodType: 'A-', phone: '900000075', email: 'donor75@gmail.com', city: 'Chengalpattu', age: 31, aadharNumber: '400000000075', lastDonation: '2025-07-11'},
+            {id: 76, name: 'Arun Kumar76', bloodType: 'AB+', phone: '900000076', email: 'donor76@gmail.com', city: 'Tiruchirappalli', age: 37, aadharNumber: '400000000076', lastDonation: '2025-03-10'},
+            {id: 77, name: 'Hari Kumar77', bloodType: 'B+', phone: '900000077', email: 'donor77@gmail.com', city: 'Dharmapuri', age: 37, aadharNumber: '400000000077', lastDonation: '2025-01-02'},
+            {id: 78, name: 'Lokesh Kumar78', bloodType: 'A+', phone: '900000078', email: 'donor78@gmail.com', city: 'Tiruchirappalli', age: 24, aadharNumber: '400000000078', lastDonation: '2025-09-06'},
+            {id: 79, name: 'Karthi Kumar79', bloodType: 'O+', phone: '900000079', email: 'donor79@gmail.com', city: 'Cuddalore', age: 39, aadharNumber: '400000000079', lastDonation: '2024-12-12'},
+            {id: 80, name: 'Arun Kumar80', bloodType: 'O+', phone: '900000080', email: 'donor80@gmail.com', city: 'Salem', age: 41, aadharNumber: '400000000080', lastDonation: '2025-11-05'},
+            {id: 81, name: 'Arun Kumar81', bloodType: 'O+', phone: '900000081', email: 'donor81@gmail.com', city: 'Vellore', age: 43, aadharNumber: '400000000081', lastDonation: '2025-04-26'},
+            {id: 82, name: 'Santhosh Kumar82', bloodType: 'B-', phone: '900000082', email: 'donor82@gmail.com', city: 'Madurai', age: 37, aadharNumber: '400000000082', lastDonation: '2025-01-09'},
+            {id: 83, name: 'Naveen Kumar83', bloodType: 'AB-', phone: '900000083', email: 'donor83@gmail.com', city: 'Cuddalore', age: 25, aadharNumber: '400000000083', lastDonation: '2025-07-01'},
+            {id: 84, name: 'Sathish Kumar84', bloodType: 'A+', phone: '900000084', email: 'donor84@gmail.com', city: 'Thanjavur', age: 21, aadharNumber: '400000000084', lastDonation: '2025-09-05'},
+            {id: 85, name: 'Bala Kumar85', bloodType: 'B-', phone: '900000085', email: 'donor85@gmail.com', city: 'Krishnagiri', age: 23, aadharNumber: '400000000085', lastDonation: '2025-01-18'},
+            {id: 86, name: 'Suresh Kumar86', bloodType: 'B+', phone: '900000086', email: 'donor86@gmail.com', city: 'Namakkal', age: 35, aadharNumber: '400000000086', lastDonation: '2025-10-19'},
+            {id: 87, name: 'Arun Kumar87', bloodType: 'O-', phone: '900000087', email: 'donor87@gmail.com', city: 'Dharmapuri', age: 30, aadharNumber: '400000000087', lastDonation: '2025-01-16'},
+            {id: 88, name: 'Vinoth Kumar88', bloodType: 'AB+', phone: '900000088', email: 'donor88@gmail.com', city: 'Coimbatore', age: 27, aadharNumber: '400000000088', lastDonation: '2024-12-13'},
+            {id: 89, name: 'Vimal Kumar89', bloodType: 'A+', phone: '900000089', email: 'donor89@gmail.com', city: 'Vellore', age: 31, aadharNumber: '400000000089', lastDonation: '2025-07-22'},
+            {id: 90, name: 'Vijay Kumar90', bloodType: 'O+', phone: '900000090', email: 'donor90@gmail.com', city: 'Cuddalore', age: 18, aadharNumber: '400000000090', lastDonation: '2025-07-18'},
+            {id: 91, name: 'Yuvaraj Kumar91', bloodType: 'B-', phone: '900000091', email: 'donor91@gmail.com', city: 'Tirunelveli', age: 30, aadharNumber: '400000000091', lastDonation: '2025-06-13'},
+            {id: 92, name: 'Surya Kumar92', bloodType: 'A-', phone: '900000092', email: 'donor92@gmail.com', city: 'Nagapattinam', age: 19, aadharNumber: '400000000092', lastDonation: '2024-12-11'},
+            {id: 93, name: 'Manikandan Kumar93', bloodType: 'O-', phone: '900000093', email: 'donor93@gmail.com', city: 'Cuddalore', age: 29, aadharNumber: '400000000093', lastDonation: '2025-06-30'},
+            {id: 94, name: 'Kavin Kumar94', bloodType: 'O+', phone: '900000094', email: 'donor94@gmail.com', city: 'Madurai', age: 23, aadharNumber: '400000000094', lastDonation: '2025-10-12'},
+            {id: 95, name: 'Karthik Kumar95', bloodType: 'B+', phone: '900000095', email: 'donor95@gmail.com', city: 'Tiruchirappalli', age: 45, aadharNumber: '400000000095', lastDonation: '2025-10-25'},
+            {id: 96, name: 'Siva Kumar96', bloodType: 'B-', phone: '900000096', email: 'donor96@gmail.com', city: 'Nagapattinam', age: 36, aadharNumber: '400000000096', lastDonation: '2025-04-10'},
+            {id: 97, name: 'Ajith Kumar97', bloodType: 'O-', phone: '900000097', email: 'donor97@gmail.com', city: 'Coimbatore', age: 36, aadharNumber: '400000000097', lastDonation: '2025-01-17'},
+            {id: 98, name: 'Bala Kumar98', bloodType: 'A+', phone: '900000098', email: 'donor98@gmail.com', city: 'Erode', age: 24, aadharNumber: '400000000098', lastDonation: '2025-04-25'},
+            {id: 99, name: 'Aravind Kumar99', bloodType: 'O-', phone: '900000099', email: 'donor99@gmail.com', city: 'Kanchipuram', age: 42, aadharNumber: '400000000099', lastDonation: '2024-12-14'},
+            {id: 100, name: 'Manikandan Kumar100', bloodType: 'A+', phone: '900000100', email: 'donor100@gmail.com', city: 'Cuddalore', age: 26, aadharNumber: '400000000100', lastDonation: '2025-10-25'},
+            {id: 101, name: 'Vinoth Kumar101', bloodType: 'A-', phone: '900000101', email: 'donor101@gmail.com', city: 'Salem', age: 29, aadharNumber: '400000000101', lastDonation: '2025-04-29'},
+            {id: 102, name: 'Deepak Kumar102', bloodType: 'O-', phone: '900000102', email: 'donor102@gmail.com', city: 'Tiruchirappalli', age: 36, aadharNumber: '400000000102', lastDonation: '2025-03-05'},
+            {id: 103, name: 'Anand Kumar103', bloodType: 'O+', phone: '900000103', email: 'donor103@gmail.com', city: 'Salem', age: 40, aadharNumber: '400000000103', lastDonation: '2025-03-25'},
+            {id: 104, name: 'Praveen Kumar104', bloodType: 'A-', phone: '900000104', email: 'donor104@gmail.com', city: 'Tirunelveli', age: 32, aadharNumber: '400000000104', lastDonation: '2025-11-09'},
+            {id: 105, name: 'Sathya Kumar105', bloodType: 'A+', phone: '900000105', email: 'donor105@gmail.com', city: 'Tirunelveli', age: 31, aadharNumber: '400000000105', lastDonation: '2025-03-05'},
+            {id: 106, name: 'Karthi Kumar106', bloodType: 'O-', phone: '900000106', email: 'donor106@gmail.com', city: 'Chengalpattu', age: 26, aadharNumber: '400000000106', lastDonation: '2025-11-28'},
+            {id: 107, name: 'Karthik Kumar107', bloodType: 'O-', phone: '900000107', email: 'donor107@gmail.com', city: 'Nagapattinam', age: 27, aadharNumber: '400000000107', lastDonation: '2025-08-01'},
+            {id: 108, name: 'Nithin Kumar108', bloodType: 'AB+', phone: '900000108', email: 'donor108@gmail.com', city: 'Dharmapuri', age: 25, aadharNumber: '400000000108', lastDonation: '2025-07-29'},
+            {id: 109, name: 'Dinesh Kumar109', bloodType: 'AB+', phone: '900000109', email: 'donor109@gmail.com', city: 'Thoothukudi', age: 40, aadharNumber: '400000000109', lastDonation: '2025-11-27'},
+            {id: 110, name: 'Nithin Kumar110', bloodType: 'A-', phone: '900000110', email: 'donor110@gmail.com', city: 'Chengalpattu', age: 26, aadharNumber: '400000000110', lastDonation: '2025-03-15'},
+            {id: 111, name: 'Vignesh Kumar111', bloodType: 'A-', phone: '900000111', email: 'donor111@gmail.com', city: 'Dindigul', age: 38, aadharNumber: '400000000111', lastDonation: '2025-08-20'},
+            {id: 112, name: 'Rajesh Kumar112', bloodType: 'AB+', phone: '900000112', email: 'donor112@gmail.com', city: 'Krishnagiri', age: 24, aadharNumber: '400000000112', lastDonation: '2025-03-17'},
+            {id: 113, name: 'Surya Kumar113', bloodType: 'B+', phone: '900000113', email: 'donor113@gmail.com', city: 'Salem', age: 28, aadharNumber: '400000000113', lastDonation: '2025-07-19'},
+            {id: 114, name: 'Yuvaraj Kumar114', bloodType: 'AB-', phone: '900000114', email: 'donor114@gmail.com', city: 'Chengalpattu', age: 43, aadharNumber: '400000000114', lastDonation: '2024-12-02'},
+            {id: 115, name: 'Ramesh Kumar115', bloodType: 'AB-', phone: '900000115', email: 'donor115@gmail.com', city: 'Dindigul', age: 43, aadharNumber: '400000000115', lastDonation: '2025-05-13'},
+            {id: 116, name: 'Surya Kumar116', bloodType: 'A-', phone: '900000116', email: 'donor116@gmail.com', city: 'Villupuram', age: 34, aadharNumber: '400000000116', lastDonation: '2025-08-21'},
+            {id: 117, name: 'Muthu Kumar117', bloodType: 'AB-', phone: '900000117', email: 'donor117@gmail.com', city: 'Karur', age: 44, aadharNumber: '400000000117', lastDonation: '2025-05-24'},
+            {id: 118, name: 'Vasanth Kumar118', bloodType: 'A-', phone: '900000118', email: 'donor118@gmail.com', city: 'Thanjavur', age: 40, aadharNumber: '400000000118', lastDonation: '2025-09-16'},
+            {id: 119, name: 'Dinesh Kumar119', bloodType: 'AB+', phone: '900000119', email: 'donor119@gmail.com', city: 'Madurai', age: 42, aadharNumber: '400000000119', lastDonation: '2025-09-18'},
+            {id: 120, name: 'Surya Kumar120', bloodType: 'B-', phone: '900000120', email: 'donor120@gmail.com', city: 'Madurai', age: 36, aadharNumber: '400000000120', lastDonation: '2025-03-19'},
+            {id: 121, name: 'Ajith Kumar121', bloodType: 'A+', phone: '900000121', email: 'donor121@gmail.com', city: 'Thanjavur', age: 21, aadharNumber: '400000000121', lastDonation: '2025-04-06'},
+            {id: 122, name: 'Sathya Kumar122', bloodType: 'O-', phone: '900000122', email: 'donor122@gmail.com', city: 'Vellore', age: 22, aadharNumber: '400000000122', lastDonation: '2025-02-23'},
+            {id: 123, name: 'Ajith Kumar123', bloodType: 'B+', phone: '900000123', email: 'donor123@gmail.com', city: 'Thanjavur', age: 39, aadharNumber: '400000000123', lastDonation: '2025-06-05'},
+            {id: 124, name: 'Vimal Kumar124', bloodType: 'A+', phone: '900000124', email: 'donor124@gmail.com', city: 'Thoothukudi', age: 24, aadharNumber: '400000000124', lastDonation: '2025-09-17'},
+            {id: 125, name: 'Kishore Kumar125', bloodType: 'O+', phone: '900000125', email: 'donor125@gmail.com', city: 'Nagapattinam', age: 29, aadharNumber: '400000000125', lastDonation: '2025-11-29'},
+            {id: 126, name: 'Madhan Kumar126', bloodType: 'AB-', phone: '900000126', email: 'donor126@gmail.com', city: 'Cuddalore', age: 23, aadharNumber: '400000000126', lastDonation: '2025-01-22'},
+            {id: 127, name: 'Gokul Kumar127', bloodType: 'AB-', phone: '900000127', email: 'donor127@gmail.com', city: 'Coimbatore', age: 25, aadharNumber: '400000000127', lastDonation: '2025-07-31'},
+            {id: 128, name: 'Praveen Kumar128', bloodType: 'AB-', phone: '900000128', email: 'donor128@gmail.com', city: 'Thoothukudi', age: 26, aadharNumber: '400000000128', lastDonation: '2024-12-14'},
+            {id: 129, name: 'Yuvaraj Kumar129', bloodType: 'O+', phone: '900000129', email: 'donor129@gmail.com', city: 'Madurai', age: 33, aadharNumber: '400000000129', lastDonation: '2024-12-19'},
+            {id: 130, name: 'Siva Kumar130', bloodType: 'A-', phone: '900000130', email: 'donor130@gmail.com', city: 'Namakkal', age: 44, aadharNumber: '400000000130', lastDonation: '2025-04-03'},
+            {id: 131, name: 'Hari Kumar131', bloodType: 'O-', phone: '900000131', email: 'donor131@gmail.com', city: 'Thanjavur', age: 35, aadharNumber: '400000000131', lastDonation: '2025-06-03'},
+            {id: 132, name: 'Deepak Kumar132', bloodType: 'A-', phone: '900000132', email: 'donor132@gmail.com', city: 'Coimbatore', age: 43, aadharNumber: '400000000132', lastDonation: '2025-08-01'},
+            {id: 133, name: 'Senthil Kumar133', bloodType: 'B-', phone: '900000133', email: 'donor133@gmail.com', city: 'Thanjavur', age: 43, aadharNumber: '400000000133', lastDonation: '2025-05-12'},
+            {id: 134, name: 'Aravind Kumar134', bloodType: 'B+', phone: '900000134', email: 'donor134@gmail.com', city: 'Thanjavur', age: 28, aadharNumber: '400000000134', lastDonation: '2025-09-25'},
+            {id: 135, name: 'Kavin Kumar135', bloodType: 'B+', phone: '900000135', email: 'donor135@gmail.com', city: 'Karur', age: 20, aadharNumber: '400000000135', lastDonation: '2025-04-26'},
+            {id: 136, name: 'Surya Kumar136', bloodType: 'AB+', phone: '900000136', email: 'donor136@gmail.com', city: 'Salem', age: 33, aadharNumber: '400000000136', lastDonation: '2025-08-03'},
+            {id: 137, name: 'Hari Kumar137', bloodType: 'A+', phone: '900000137', email: 'donor137@gmail.com', city: 'Nagapattinam', age: 36, aadharNumber: '400000000137', lastDonation: '2025-02-18'},
+            {id: 138, name: 'Hari Kumar138', bloodType: 'AB-', phone: '900000138', email: 'donor138@gmail.com', city: 'Dharmapuri', age: 35, aadharNumber: '400000000138', lastDonation: '2025-04-13'},
+            {id: 139, name: 'Hari Kumar139', bloodType: 'AB+', phone: '900000139', email: 'donor139@gmail.com', city: 'Chengalpattu', age: 23, aadharNumber: '400000000139', lastDonation: '2025-04-13'},
+            {id: 140, name: 'Vinoth Kumar140', bloodType: 'AB+', phone: '900000140', email: 'donor140@gmail.com', city: 'Tiruchirappalli', age: 36, aadharNumber: '400000000140', lastDonation: '2025-07-11'},
+            {id: 141, name: 'Bharath Kumar141', bloodType: 'O-', phone: '900000141', email: 'donor141@gmail.com', city: 'Vellore', age: 34, aadharNumber: '400000000141', lastDonation: '2025-10-11'},
+            {id: 142, name: 'Arun Kumar142', bloodType: 'O+', phone: '900000142', email: 'donor142@gmail.com', city: 'Namakkal', age: 38, aadharNumber: '400000000142', lastDonation: '2024-12-27'},
+            {id: 143, name: 'Siva Kumar143', bloodType: 'B+', phone: '900000143', email: 'donor143@gmail.com', city: 'Madurai', age: 24, aadharNumber: '400000000143', lastDonation: '2024-12-29'},
+            {id: 144, name: 'Vasanth Kumar144', bloodType: 'O+', phone: '900000144', email: 'donor144@gmail.com', city: 'Salem', age: 24, aadharNumber: '400000000144', lastDonation: '2025-01-14'},
+            {id: 145, name: 'Ajith Kumar145', bloodType: 'B-', phone: '900000145', email: 'donor145@gmail.com', city: 'Nagapattinam', age: 29, aadharNumber: '400000000145', lastDonation: '2025-08-15'},
+            {id: 146, name: 'Arun Kumar146', bloodType: 'O-', phone: '900000146', email: 'donor146@gmail.com', city: 'Dharmapuri', age: 45, aadharNumber: '400000000146', lastDonation: '2025-05-07'},
+            {id: 147, name: 'Mohan Kumar147', bloodType: 'AB-', phone: '900000147', email: 'donor147@gmail.com', city: 'Erode', age: 24, aadharNumber: '400000000147', lastDonation: '2025-08-10'},
+            {id: 148, name: 'Bharath Kumar148', bloodType: 'A+', phone: '900000148', email: 'donor148@gmail.com', city: 'Chengalpattu', age: 39, aadharNumber: '400000000148', lastDonation: '2024-12-21'},
+            {id: 149, name: 'Ragul Kumar149', bloodType: 'AB-', phone: '900000149', email: 'donor149@gmail.com', city: 'Madurai', age: 19, aadharNumber: '400000000149', lastDonation: '2025-05-22'},
+            {id: 150, name: 'Vinoth Kumar150', bloodType: 'B+', phone: '900000150', email: 'donor150@gmail.com', city: 'Dindigul', age: 24, aadharNumber: '400000000150', lastDonation: '2024-12-25'},
+            {id: 151, name: 'Vinoth Kumar151', bloodType: 'B-', phone: '900000151', email: 'donor151@gmail.com', city: 'Cuddalore', age: 19, aadharNumber: '400000000151', lastDonation: '2025-08-05'},
+            {id: 152, name: 'Hari Kumar152', bloodType: 'O+', phone: '900000152', email: 'donor152@gmail.com', city: 'Krishnagiri', age: 40, aadharNumber: '400000000152', lastDonation: '2025-07-01'},
+            {id: 153, name: 'Vignesh Kumar153', bloodType: 'A-', phone: '900000153', email: 'donor153@gmail.com', city: 'Kanchipuram', age: 37, aadharNumber: '400000000153', lastDonation: '2025-11-05'},
+            {id: 154, name: 'Siva Kumar154', bloodType: 'O-', phone: '900000154', email: 'donor154@gmail.com', city: 'Krishnagiri', age: 44, aadharNumber: '400000000154', lastDonation: '2025-05-14'},
+            {id: 155, name: 'Vasanth Kumar155', bloodType: 'B-', phone: '900000155', email: 'donor155@gmail.com', city: 'Karur', age: 34, aadharNumber: '400000000155', lastDonation: '2025-02-11'},
+            {id: 156, name: 'Suresh Kumar156', bloodType: 'A-', phone: '900000156', email: 'donor156@gmail.com', city: 'Thanjavur', age: 21, aadharNumber: '400000000156', lastDonation: '2025-07-02'},
+            {id: 157, name: 'Surya Kumar157', bloodType: 'O-', phone: '900000157', email: 'donor157@gmail.com', city: 'Thoothukudi', age: 20, aadharNumber: '400000000157', lastDonation: '2025-08-11'},
+            {id: 158, name: 'Dinesh Kumar158', bloodType: 'A+', phone: '900000158', email: 'donor158@gmail.com', city: 'Tirunelveli', age: 23, aadharNumber: '400000000158', lastDonation: '2025-02-27'},
+            {id: 159, name: 'Madhan Kumar159', bloodType: 'AB-', phone: '900000159', email: 'donor159@gmail.com', city: 'Dharmapuri', age: 33, aadharNumber: '400000000159', lastDonation: '2025-01-02'},
+            {id: 160, name: 'Naveen Kumar160', bloodType: 'AB-', phone: '900000160', email: 'donor160@gmail.com', city: 'Karur', age: 19, aadharNumber: '400000000160', lastDonation: '2025-01-04'},
+            {id: 161, name: 'Suresh Kumar161', bloodType: 'A-', phone: '900000161', email: 'donor161@gmail.com', city: 'Salem', age: 33, aadharNumber: '400000000161', lastDonation: '2025-08-04'},
+            {id: 162, name: 'Rajesh Kumar162', bloodType: 'AB+', phone: '900000162', email: 'donor162@gmail.com', city: 'Villupuram', age: 19, aadharNumber: '400000000162', lastDonation: '2025-11-24'},
+            {id: 163, name: 'Karthik Kumar163', bloodType: 'A+', phone: '900000163', email: 'donor163@gmail.com', city: 'Coimbatore', age: 37, aadharNumber: '400000000163', lastDonation: '2025-07-02'},
+            {id: 164, name: 'Kishore Kumar164', bloodType: 'B+', phone: '900000164', email: 'donor164@gmail.com', city: 'Namakkal', age: 32, aadharNumber: '400000000164', lastDonation: '2025-01-29'},
+            {id: 165, name: 'Mohan Kumar165', bloodType: 'O+', phone: '900000165', email: 'donor165@gmail.com', city: 'Namakkal', age: 33, aadharNumber: '400000000165', lastDonation: '2025-05-19'},
+            {id: 166, name: 'Gokul Kumar166', bloodType: 'AB-', phone: '900000166', email: 'donor166@gmail.com', city: 'Coimbatore', age: 28, aadharNumber: '400000000166', lastDonation: '2025-08-08'},
+            {id: 167, name: 'Senthil Kumar167', bloodType: 'A-', phone: '900000167', email: 'donor167@gmail.com', city: 'Tiruchirappalli', age: 27, aadharNumber: '400000000167', lastDonation: '2025-03-02'},
+            {id: 168, name: 'Mohan Kumar168', bloodType: 'AB-', phone: '900000168', email: 'donor168@gmail.com', city: 'Thanjavur', age: 34, aadharNumber: '400000000168', lastDonation: '2024-12-04'},
+            {id: 169, name: 'Ramesh Kumar169', bloodType: 'B+', phone: '900000169', email: 'donor169@gmail.com', city: 'Villupuram', age: 27, aadharNumber: '400000000169', lastDonation: '2024-12-23'},
+            {id: 170, name: 'Deepak Kumar170', bloodType: 'AB+', phone: '900000170', email: 'donor170@gmail.com', city: 'Thanjavur', age: 20, aadharNumber: '400000000170', lastDonation: '2025-11-18'},
+            {id: 171, name: 'Sathish Kumar171', bloodType: 'AB-', phone: '900000171', email: 'donor171@gmail.com', city: 'Madurai', age: 37, aadharNumber: '400000000171', lastDonation: '2025-05-08'},
+            {id: 172, name: 'Mohan Kumar172', bloodType: 'B+', phone: '900000172', email: 'donor172@gmail.com', city: 'Tirunelveli', age: 38, aadharNumber: '400000000172', lastDonation: '2025-10-31'},
+            {id: 173, name: 'Gokul Kumar173', bloodType: 'AB-', phone: '900000173', email: 'donor173@gmail.com', city: 'Chengalpattu', age: 19, aadharNumber: '400000000173', lastDonation: '2025-02-10'},
+            {id: 174, name: 'Sathish Kumar174', bloodType: 'AB+', phone: '900000174', email: 'donor174@gmail.com', city: 'Tirunelveli', age: 24, aadharNumber: '400000000174', lastDonation: '2025-05-25'},
+            {id: 175, name: 'Bharath Kumar175', bloodType: 'B-', phone: '900000175', email: 'donor175@gmail.com', city: 'Kanchipuram', age: 28, aadharNumber: '400000000175', lastDonation: '2025-09-25'},
+            {id: 176, name: 'Hari Kumar176', bloodType: 'O-', phone: '900000176', email: 'donor176@gmail.com', city: 'Krishnagiri', age: 38, aadharNumber: '400000000176', lastDonation: '2025-03-09'},
+            {id: 177, name: 'Ramesh Kumar177', bloodType: 'O-', phone: '900000177', email: 'donor177@gmail.com', city: 'Chennai', age: 34, aadharNumber: '400000000177', lastDonation: '2025-03-30'},
+            {id: 178, name: 'Santhosh Kumar178', bloodType: 'B+', phone: '900000178', email: 'donor178@gmail.com', city: 'Tirunelveli', age: 29, aadharNumber: '400000000178', lastDonation: '2025-08-09'},
+            {id: 179, name: 'Hari Kumar179', bloodType: 'O+', phone: '900000179', email: 'donor179@gmail.com', city: 'Cuddalore', age: 30, aadharNumber: '400000000179', lastDonation: '2025-05-22'},
+            {id: 180, name: 'Hari Kumar180', bloodType: 'AB+', phone: '900000180', email: 'donor180@gmail.com', city: 'Chengalpattu', age: 44, aadharNumber: '400000000180', lastDonation: '2025-08-01'},
+            {id: 181, name: 'Vimal Kumar181', bloodType: 'AB-', phone: '900000181', email: 'donor181@gmail.com', city: 'Madurai', age: 25, aadharNumber: '400000000181', lastDonation: '2025-01-09'},
+            {id: 182, name: 'Senthil Kumar182', bloodType: 'O+', phone: '900000182', email: 'donor182@gmail.com', city: 'Thoothukudi', age: 38, aadharNumber: '400000000182', lastDonation: '2025-05-04'},
+            {id: 183, name: 'Ramesh Kumar183', bloodType: 'O-', phone: '900000183', email: 'donor183@gmail.com', city: 'Dharmapuri', age: 22, aadharNumber: '400000000183', lastDonation: '2025-09-16'},
+            {id: 184, name: 'Madhan Kumar184', bloodType: 'A-', phone: '900000184', email: 'donor184@gmail.com', city: 'Dindigul', age: 44, aadharNumber: '400000000184', lastDonation: '2025-04-12'},
+            {id: 185, name: 'Aravind Kumar185', bloodType: 'B-', phone: '900000185', email: 'donor185@gmail.com', city: 'Chennai', age: 39, aadharNumber: '400000000185', lastDonation: '2025-07-04'},
+            {id: 186, name: 'Aravind Kumar186', bloodType: 'A-', phone: '900000186', email: 'donor186@gmail.com', city: 'Karur', age: 19, aadharNumber: '400000000186', lastDonation: '2025-04-14'},
+            {id: 187, name: 'Ragul Kumar187', bloodType: 'AB+', phone: '900000187', email: 'donor187@gmail.com', city: 'Tiruchirappalli', age: 41, aadharNumber: '400000000187', lastDonation: '2025-04-25'},
+            {id: 188, name: 'Karthik Kumar188', bloodType: 'B-', phone: '900000188', email: 'donor188@gmail.com', city: 'Madurai', age: 38, aadharNumber: '400000000188', lastDonation: '2024-12-06'},
+            {id: 189, name: 'Suresh Kumar189', bloodType: 'O-', phone: '900000189', email: 'donor189@gmail.com', city: 'Vellore', age: 44, aadharNumber: '400000000189', lastDonation: '2024-12-24'},
+            {id: 190, name: 'Vasanth Kumar190', bloodType: 'AB+', phone: '900000190', email: 'donor190@gmail.com', city: 'Thoothukudi', age: 37, aadharNumber: '400000000190', lastDonation: '2025-06-10'},
+            {id: 191, name: 'Vinoth Kumar191', bloodType: 'O+', phone: '900000191', email: 'donor191@gmail.com', city: 'Cuddalore', age: 35, aadharNumber: '400000000191', lastDonation: '2024-12-20'},
+            {id: 192, name: 'Hari Kumar192', bloodType: 'B+', phone: '900000192', email: 'donor192@gmail.com', city: 'Villupuram', age: 45, aadharNumber: '400000000192', lastDonation: '2024-12-07'},
+            {id: 193, name: 'Sathya Kumar193', bloodType: 'AB-', phone: '900000193', email: 'donor193@gmail.com', city: 'Chennai', age: 35, aadharNumber: '400000000193', lastDonation: '2025-11-14'},
+            {id: 194, name: 'Kishore Kumar194', bloodType: 'B+', phone: '900000194', email: 'donor194@gmail.com', city: 'Salem', age: 32, aadharNumber: '400000000194', lastDonation: '2025-02-08'},
+            {id: 195, name: 'Muthu Kumar195', bloodType: 'B-', phone: '900000195', email: 'donor195@gmail.com', city: 'Salem', age: 24, aadharNumber: '400000000195', lastDonation: '2025-06-20'},
+            {id: 196, name: 'Arun Kumar196', bloodType: 'AB+', phone: '900000196', email: 'donor196@gmail.com', city: 'Villupuram', age: 43, aadharNumber: '400000000196', lastDonation: '2025-05-17'},
+            {id: 197, name: 'Bala Kumar197', bloodType: 'O-', phone: '900000197', email: 'donor197@gmail.com', city: 'Erode', age: 39, aadharNumber: '400000000197', lastDonation: '2025-08-27'},
+            {id: 198, name: 'Lokesh Kumar198', bloodType: 'A+', phone: '900000198', email: 'donor198@gmail.com', city: 'Kanchipuram', age: 38, aadharNumber: '400000000198', lastDonation: '2025-09-06'},
+            {id: 199, name: 'Saravanan Kumar199', bloodType: 'B+', phone: '900000199', email: 'donor199@gmail.com', city: 'Madurai', age: 41, aadharNumber: '400000000199', lastDonation: '2025-03-16'},
+            {id: 200, name: 'Suresh Kumar200', bloodType: 'O+', phone: '900000200', email: 'donor200@gmail.com', city: 'Dindigul', age: 30, aadharNumber: '400000000200', lastDonation: '2025-10-24'}
+        ];
+
+        // Storage utility functions using localStorage
+        const storage = {
+            async initializeDonors(force = false) {
+                try {
+                    const existing = localStorage.getItem('bloodlink-donors');
+                    if (!existing || force) {
+                        if (force) console.log('Force-importing donors into storage...');
+                        else console.log('Initializing with 200 donors from database...');
+                        localStorage.setItem('bloodlink-donors', JSON.stringify(initialDonors));
+                        console.log('✅ Donors written to localStorage');
+                    } else {
+                        console.log('Donors already present in storage; skipping initialization');
+                    }
+                } catch (error) {
+                    console.error('Error initializing donors:', error);
+                }
+            },
+            async getAllDonors() {
+                try {
+                    console.log('Attempting to retrieve all donors...');
+                    const donorsJson = localStorage.getItem('bloodlink-donors');
+                    
+                    if (donorsJson) {
+                        const donors = JSON.parse(donorsJson);
+                        console.log('✅ Successfully retrieved donors:', donors);
+                        return donors;
+                    }
+                    
+                    console.log('ℹ️ No donors found in storage, returning empty array');
+                    return [];
+                } catch (error) {
+                    console.error('❌ Error retrieving donors:', error);
+                    return [];
+                }
+            },
+
+            async saveDonors(donors) {
+                try {
+                    console.log('💾 Attempting to save donors:', donors);
+                    localStorage.setItem('bloodlink-donors', JSON.stringify(donors));
+                    console.log('✅ Donors saved successfully');
+                    return true;
+                } catch (error) {
+                    console.error('❌ Error saving donors:', error);
+                    throw error;
+                }
+            },
+
+            async addDonor(donor) {
+                try {
+                    console.log('➕ Adding new donor:', donor);
+                    
+                    // Get existing donors
+                    const donors = await this.getAllDonors();
+                    console.log('Current donors count:', donors.length);
+                    
+                    // Create new donor with timestamp
+                    const newDonor = {
+                        id: Date.now(),
+                        ...donor,
+                        registeredDate: new Date().toISOString(),
+                    };
+                    
+                    // Add to array
+                    donors.push(newDonor);
+                    console.log('New donors array:', donors);
+                    
+                    // Save back to storage
+                    const saved = await this.saveDonors(donors);
+                    
+                    if (saved) {
+                        console.log('✅ Donor added successfully:', newDonor);
+                        
+                        // Verify it was saved
+                        const verifyDonors = await this.getAllDonors();
+                        console.log('Verification - Total donors after save:', verifyDonors.length);
+                        
+                        return newDonor;
+                    } else {
+                        throw new Error('Failed to save donor');
+                    }
+                } catch (error) {
+                    console.error('❌ Error adding donor:', error);
+                    throw error;
+                }
+            },
+
+            async getDonorsByBloodType(bloodType) {
+                try {
+                    console.log('🔍 Searching for blood type:', bloodType);
+                    const donors = await this.getAllDonors();
+                    const filtered = donors.filter(donor => donor.bloodType === bloodType);
+                    console.log(`Found ${filtered.length} donors for blood type ${bloodType}`);
+                    return filtered;
+                } catch (error) {
+                    console.error('Error filtering donors:', error);
+                    return [];
+                }
+            },
+
+            async getStatistics() {
+                try {
+                    const donors = await this.getAllDonors();
+                    const stats = {
+                        total: donors.length,
+                        byBloodType: {}
+                    };
+                    
+                    const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+                    bloodTypes.forEach(type => {
+                        stats.byBloodType[type] = donors.filter(d => d.bloodType === type).length;
+                    });
+                    
+                    console.log('📊 Statistics:', stats);
+                    return stats;
+                } catch (error) {
+                    console.error('Error getting statistics:', error);
+                    return { total: 0, byBloodType: {} };
+                }
+            }
+        };
+
+        function App() {
+            const [messages, setMessages] = useState([
+                {
+                    type: 'bot',
+                    text: "Hello! 👋 I'm BloodLink, your blood donor assistant. I can help you find blood donors or register as a donor. What would you like to do?",
+                    showMainActions: true
+                }
+            ]);
+            const [currentCity, setCurrentCity] = useState(null);
+            const [input, setInput] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+            const [userLocation, setUserLocation] = useState(null);
+            const [statistics, setStatistics] = useState({ total: 0, byBloodType: {} });
+            const messagesEndRef = useRef(null);
+
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [messages]);
+
+            useEffect(() => {
+                console.log('🚀 App mounted - loading statistics');
+                storage.initializeDonors();
+                loadStatistics();
+                checkStorageAvailability();
+            }, []);
+
+            const checkStorageAvailability = () => {
+                try {
+                    const testKey = '__storage_test__';
+                    localStorage.setItem(testKey, 'test');
+                    localStorage.removeItem(testKey);
+                    console.log('✅ LocalStorage is available');
+                } catch (error) {
+                    console.error('❌ LocalStorage is not available!', error);
+                    alert('Storage is not available. The app may not work correctly.');
+                }
+            };
+
+            const loadStatistics = async () => {
+                try {
+                    console.log('Loading statistics...');
+                    const stats = await storage.getStatistics();
+                    setStatistics(stats);
+                    console.log('Statistics loaded:', stats);
+                } catch (error) {
+                    console.error('Error loading statistics:', error);
+                }
+            };
+
+            // Import donors into localStorage (force overwrite when requested)
+            const importDonors = async (force = false) => {
+                try {
+                    console.log('Importing donors, force=', force);
+                    await storage.initializeDonors(force);
+                    await loadStatistics();
+                    alert('Donor import complete. Total donors: ' + (await storage.getAllDonors()).length);
+                } catch (error) {
+                    console.error('Error importing donors:', error);
+                    alert('Failed to import donors. See console for details.');
+                }
+            };
+
+            const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+            const getLocation = () => {
+                return new Promise((resolve, reject) => {
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                            (position) => {
+                                const loc = {
+                                    lat: position.coords.latitude,
+                                    lng: position.coords.longitude
+                                };
+                                console.log('📍 Location obtained:', loc);
+                                setUserLocation(loc);
+                                resolve(true);
+                            },
+                            (error) => {
+                                console.error("Location error:", error);
+                                resolve(false);
+                            }
+                        );
+                    } else {
+                        console.log('Geolocation not supported');
+                        resolve(false);
+                    }
+                });
+            };
+
+            const calculateDistance = (lat1, lon1, lat2, lon2) => {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                          Math.sin(dLon/2) * Math.sin(dLon/2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                return R * c;
+            };
+
+            const findDonors = async (bloodType) => {
+                console.log('🔍 Finding donors for blood type:', bloodType);
+                const donors = await storage.getDonorsByBloodType(bloodType);
+                
+                if (!userLocation) {
+                    return donors.map(donor => ({
+                        ...donor,
+                        distance: 'Location not shared'
+                    }));
+                }
+
+                const donorsWithDistance = donors.map(donor => {
+                    if (donor.latitude && donor.longitude) {
+                        const distance = calculateDistance(
+                            userLocation.lat,
+                            userLocation.lng,
+                            donor.latitude,
+                            donor.longitude
+                        );
+                        return { ...donor, distance: distance.toFixed(1) };
+                    }
+                    return { ...donor, distance: 'Location not available' };
+                });
+
+                return donorsWithDistance.sort((a, b) => {
+                    if (typeof a.distance !== 'number') return 1;
+                    if (typeof b.distance !== 'number') return -1;
+                    return parseFloat(a.distance) - parseFloat(b.distance);
+                });
+            };
+
+            const formatDate = (dateString) => {
+                if (!dateString || dateString === 'Never') return 'Never';
+                try {
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                } catch (e) {
+                    return dateString;
+                }
+            };
+
+            const handleSend = async (text = input) => {
+                if (!text.trim()) return;
+
+                const userMessage = { type: 'user', text };
+                setMessages(prev => [...prev, userMessage]);
+                setInput('');
+                setIsLoading(true);
+
+                setTimeout(async () => {
+                    let botResponse = { type: 'bot', text: '' };
+
+                    const lowerText = text.toLowerCase();
+                    const bloodType = text.toUpperCase().replace(/\s+/g, '');
+
+                    // City detection: only trigger when user types the full city name (case-insensitive)
+                    try {
+                        const allDonorsForCityCheck = await storage.getAllDonors();
+                        const cities = Array.from(new Set(allDonorsForCityCheck.map(d => d.city && d.city.toLowerCase()).filter(Boolean)));
+                        if (cities.includes(lowerText)) {
+                            const matchedCityDonors = allDonorsForCityCheck.filter(d => d.city && d.city.toLowerCase() === lowerText);
+
+                            // Remember selected city so subsequent blood-type queries are scoped
+                            setCurrentCity(matchedCityDonors[0].city);
+
+                            // Determine available blood types in this city
+                            const availableTypes = Array.from(new Set(matchedCityDonors.map(d => d.bloodType).filter(Boolean)));
+
+                            botResponse.text = `Found ${matchedCityDonors.length} donor${matchedCityDonors.length > 1 ? 's' : ''} in ${matchedCityDonors[0].city}. Select a blood group to filter:`;
+                            botResponse.availableBloodTypes = availableTypes;
+                            botResponse.showBloodTypeButtons = true;
+
+                            setMessages(prev => [...prev, botResponse]);
+                            setIsLoading(false);
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('City search error:', e);
+                    }
+
+                    if (lowerText.includes('register') || lowerText.includes('become a donor')) {
+                        botResponse.text = "That's wonderful! Let me help you register as a blood donor.";
+                        botResponse.showRegistrationForm = true;
+                    } else if (lowerText.includes('find') || bloodTypes.includes(bloodType)) {
+                        const searchBloodType = bloodTypes.includes(bloodType) ? bloodType : null;
+                        
+                        if (!searchBloodType && lowerText.includes('find')) {
+                            botResponse.text = "Which blood type are you looking for?";
+                            botResponse.showBloodTypeButtons = true;
+                        } else if (searchBloodType) {
+                            // If a city filter is active, restrict search to that city
+                            if (currentCity) {
+                                try {
+                                    const allByType = await storage.getDonorsByBloodType(searchBloodType);
+                                    const cityFiltered = allByType.filter(d => d.city && d.city.toLowerCase() === currentCity.toLowerCase());
+
+                                    if (!userLocation) await getLocation();
+
+                                    const donorsWithDistance = cityFiltered.map(donor => {
+                                        if (donor.latitude && donor.longitude && userLocation) {
+                                            const distance = calculateDistance(userLocation.lat, userLocation.lng, donor.latitude, donor.longitude);
+                                            return { ...donor, distance: distance.toFixed(1) };
+                                        }
+                                        return { ...donor, distance: userLocation ? 'Location not available' : 'Location not shared' };
+                                    });
+
+                                    if (donorsWithDistance.length > 0) {
+                                        botResponse.text = `Found ${donorsWithDistance.length} ${searchBloodType} donor${donorsWithDistance.length > 1 ? 's' : ''} in ${currentCity}:`;
+                                        botResponse.donors = donorsWithDistance;
+                                    } else {
+                                        botResponse.text = `No ${searchBloodType} donors found in ${currentCity}. Would you like to register as a donor?`;
+                                        botResponse.showMainActions = true;
+                                    }
+                                } catch (e) {
+                                    console.error('Error searching by type+city:', e);
+                                    botResponse.text = 'Error searching donors. Please try again.';
+                                }
+                            } else {
+                                if (!userLocation) {
+                                    await getLocation();
+                                }
+
+                                const donors = await findDonors(searchBloodType);
+                                
+                                if (donors.length > 0) {
+                                    botResponse.text = `Found ${donors.length} ${searchBloodType} donor${donors.length > 1 ? 's' : ''}:`;
+                                    botResponse.donors = donors;
+                                } else {
+                                    botResponse.text = `Sorry, no ${searchBloodType} donors found in the database yet. Would you like to register as a donor?`;
+                                    botResponse.showMainActions = true;
+                                }
+                            }
+                        }
+                    } else if (lowerText.includes('statistics') || lowerText.includes('stats') || lowerText.includes('view all')) {
+                        await loadStatistics();
+                        const stats = statistics;
+                        const allDonors = await storage.getAllDonors();
+                        
+                        let statsText = `📊 Database Statistics:\n\nTotal Donors: ${stats.total}\n\nDonors by Blood Type:\n`;
+                        Object.entries(stats.byBloodType).forEach(([type, count]) => {
+                            if (count > 0) {
+                                statsText += `${type}: ${count} donor${count > 1 ? 's' : ''}\n`;
+                            }
+                        });
+                        
+                        botResponse.text = statsText;
+                        if (allDonors.length > 0) {
+                            botResponse.showBloodTypeButtons = true;
+                        }
+                    } else if (lowerText.includes('urgent') || lowerText.includes('emergency')) {
+                        botResponse.text = "For emergency blood requirements:\n• Call local blood bank: 1910\n• Contact nearby hospitals\n• Post in community groups\n\nWhich blood type do you need urgently?";
+                        botResponse.showBloodTypeButtons = true;
+                    } else {
+                        botResponse.text = "I can help you with:\n• Finding blood donors\n• Registering as a donor\n• Viewing statistics\n\nWhat would you like to do?";
+                        botResponse.showMainActions = true;
+                    }
+
+                    setMessages(prev => [...prev, botResponse]);
+                    setIsLoading(false);
+                }, 800);
+            };
+
+            const handleMainAction = (action) => {
+                if (action === 'find') {
+                    handleSend('Find donors');
+                } else if (action === 'register') {
+                    handleSend('Register as donor');
+                } else if (action === 'stats') {
+                    handleSend('Show statistics');
+                }
+            };
+
+            const RegistrationForm = ({ onClose, onSuccess }) => {
+                const [formData, setFormData] = useState({
+                    name: '',
+                    bloodType: '',
+                    phone: '',
+                    email: '',
+                    city: '',
+                    age: '',
+                    aadharNumber: '',
+                    lastDonation: 'Never'
+                });
+                const [success, setSuccess] = useState(false);
+                const [error, setError] = useState('');
+                const [submitting, setSubmitting] = useState(false);
+
+                const handleSubmit = async (e) => {
+                    e.preventDefault();
+                    setSubmitting(true);
+                    setError('');
+                    
+                    try {
+                        console.log('📝 Form submission started');
+                        
+                        // Get current location for the donor
+                        let location = { latitude: null, longitude: null };
+                        if (navigator.geolocation) {
+                            try {
+                                const position = await new Promise((resolve, reject) => {
+                                    navigator.geolocation.getCurrentPosition(
+                                        resolve, 
+                                        reject, 
+                                        { timeout: 5000 }
+                                    );
+                                });
+                                location.latitude = position.coords.latitude;
+                                location.longitude = position.coords.longitude;
+                                console.log('📍 Location captured:', location);
+                            } catch (error) {
+                                console.log("⚠️ Could not get location:", error.message);
+                            }
+                        }
+
+                        const donorData = {
+                            ...formData,
+                            ...location
+                        };
+
+                        console.log('Submitting donor data:', donorData);
+                        
+                        // Add donor to storage
+                        const newDonor = await storage.addDonor(donorData);
+                        console.log('✅ Donor registered successfully:', newDonor);
+
+                        setSuccess(true);
+                        
+                        // Reload statistics
+                        await loadStatistics();
+
+                        setTimeout(() => {
+                            onSuccess(formData.name, formData.bloodType);
+                            onClose();
+                        }, 2000);
+                        
+                    } catch (error) {
+                        console.error('❌ Registration error:', error);
+                        setError('Failed to register donor. Please try again.');
+                        setSubmitting(false);
+                    }
+                };
+
+                return (
+                    <div className="registration-form">
+                        <h3 style={{ marginBottom: '1rem', fontSize: '1.25rem' }}>Donor Registration</h3>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label className="form-label">Full Name *</label>
+                                <input 
+                                    type="text"
+                                    className="form-input"
+                                    required
+                                    value={formData.name}
+                                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                                    placeholder="Enter your full name"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Blood Type *</label>
+                                <div className="blood-type-grid">
+                                                            {(msg.availableBloodTypes || bloodTypes).map(type => (
+                                        <div
+                                            key={type}
+                                            className={`blood-type-option ${formData.bloodType === type ? 'selected' : ''}`}
+                                            onClick={() => setFormData({...formData, bloodType: type})}
+                                        >
+                                            {type}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Phone Number *</label>
+                                <input 
+                                    type="tel"
+                                    className="form-input"
+                                    required
+                                    value={formData.phone}
+                                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                                    placeholder="+91-XXXXX-XXXXX"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Email</label>
+                                <input 
+                                    type="email"
+                                    className="form-input"
+                                    value={formData.email}
+                                    onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                    placeholder="your.email@example.com"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">City *</label>
+                                <input 
+                                    type="text"
+                                    className="form-input"
+                                    required
+                                    value={formData.city}
+                                    onChange={(e) => setFormData({...formData, city: e.target.value})}
+                                    placeholder="Your city"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Age *</label>
+                                <input 
+                                    type="number"
+                                    className="form-input"
+                                    required
+                                    min="18"
+                                    max="65"
+                                    value={formData.age}
+                                    onChange={(e) => setFormData({...formData, age: e.target.value})}
+                                    placeholder="18-65"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Aadhar Number *</label>
+                                <input 
+                                    type="text"
+                                    className="form-input"
+                                    required
+                                    value={formData.aadharNumber}
+                                    onChange={(e) => setFormData({...formData, aadharNumber: e.target.value})}
+                                    placeholder="XXXX XXXX XXXX XXXX"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Last Donation Date (Optional)</label>
+                                <input 
+                                    type="date"
+                                    className="form-input"
+                                    value={formData.lastDonation}
+                                    onChange={(e) => setFormData({...formData, lastDonation: e.target.value})}
+                                />
+                            </div>
+
+                            {error && (
+                                <div className="error-message">
+                                    ❌ {error}
+                                </div>
+                            )}
+
+                            {success && (
+                                <div className="success-message">
+                                    ✅ Registration Successful! Thank you for becoming a donor!
+                                </div>
+                            )}
+
+                            <div className="form-actions">
+                                <button 
+                                    type="button" 
+                                    className="btn btn-secondary" 
+                                    onClick={onClose} 
+                                    disabled={submitting}
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    type="submit" 
+                                    className="btn btn-primary" 
+                                    disabled={submitting || !formData.bloodType}
+                                >
+                                    {submitting ? 'Registering...' : 'Register as Donor'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="bg-decoration">
+                        <div className="blood-drop"></div>
+                        <div className="blood-drop"></div>
+                        <div className="blood-drop"></div>
+                    </div>
+
+                    <header className="header">
+                        <h1 className="logo">BloodLink</h1>
+                        <p className="tagline">Connecting Lives, One Drop at a Time</p>
+                        <div className="stats-bar">
+                            <div className="stat-item" onClick={() => handleSend('Show statistics')}>
+                                <div className="stat-number">{statistics.total}</div>
+                                <div className="stat-label">Total Donors</div>
+                            </div>
+                            <div className="stat-item">
+                                <div className="stat-number">
+                                    {Object.values(statistics.byBloodType).filter(count => count > 0).length}
+                                </div>
+                                <div className="stat-label">Blood Groups Available</div>
+                            </div>
+                            <div className="stat-item">
+                                <div className="stat-number">24/7</div>
+                                <div className="stat-label">Available</div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="chat-container">
+                        <div className="messages-area">
+                            {messages.map((msg, idx) => (
+                                <div key={idx} className={`message ${msg.type}`}>
+                                    <div className={`avatar ${msg.type}`}>
+                                        {msg.type === 'bot' ? '🩸' : '👤'}
+                                    </div>
+                                    <div className="message-content">
+                                        <div style={{ whiteSpace: 'pre-line' }}>{msg.text}</div>
+                                        
+                                        {msg.showMainActions && (
+                                            <div className="quick-actions">
+                                                <button className="quick-btn" onClick={() => handleMainAction('find')}>
+                                                    🔍 Find Donors
+                                                </button>
+                                                <button className="quick-btn secondary" onClick={() => handleMainAction('register')}>
+                                                    ➕ Register as Donor
+                                                </button>
+                                                <button className="quick-btn secondary" onClick={() => handleMainAction('stats')}>
+                                                    📊 Statistics
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {msg.showBloodTypeButtons && (
+                                            <div className="quick-actions">
+                                                {bloodTypes.map(type => (
+                                                    <button 
+                                                        key={type}
+                                                        className="quick-btn"
+                                                        onClick={() => handleSend(type)}
+                                                    >
+                                                        {type}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {msg.showRegistrationForm && (
+                                            <RegistrationForm 
+                                                onClose={() => {}} 
+                                                onSuccess={(name, bloodType) => {
+                                                    setMessages(prev => [...prev, {
+                                                        type: 'bot',
+                                                        text: `🎉 Thank you, ${name}! You've been successfully registered as a ${bloodType} blood donor.\n\nYour information is now in our database. Search for "${bloodType}" to see yourself in the donor list!`
+                                                    }]);
+                                                }}
+                                            />
+                                        )}
+
+                                        {msg.donors && msg.donors.map(donor => (
+                                            <div key={donor.id} className="donor-card">
+                                                <div className="donor-header">
+                                                    <div className="blood-type">{donor.bloodType}</div>
+                                                    <div className="donor-info">
+                                                        <div className="donor-name">{donor.name}</div>
+                                                        <div className="donor-details">
+                                                            📍 {donor.city} • Age: {donor.age}
+                                                        </div>
+                                                    </div>
+                                                    {donor.distance !== 'Location not shared' && donor.distance !== 'Location not available' && (
+                                                        <div className="distance-badge">
+                                                            {donor.distance} km
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="donor-meta">
+                                                    📞 {donor.phone}
+                                                    {donor.email && ` • ✉️ ${donor.email}`}
+                                                </div>
+                                                <div className="donor-meta">
+                                                    Last Donation: {formatDate(donor.lastDonation) || 'Not specified'}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                            
+                            {isLoading && (
+                                <div className="message bot">
+                                    <div className="avatar bot">🩸</div>
+                                    <div className="message-content">
+                                        <div className="loading">
+                                            <div className="loading-dot"></div>
+                                            <div className="loading-dot"></div>
+                                            <div className="loading-dot"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            <div ref={messagesEndRef} />
+                        </div>
+
+                        <div className="input-area">
+                            <input 
+                                type="text"
+                                className="chat-input"
+                                placeholder="Type a blood type or message..."
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                            />
+                            <button className="send-btn" onClick={() => handleSend()}>
+                                ➤
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
